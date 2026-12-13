@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Daily Mill Reports</title>
+  <!-- Load Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Load Inter Font for high legibility -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            waGreen: '#25D366',
+            waDark: '#128C7E',
+            waBubble: '#E7FFDB',
+            waBg: '#EFEAE2',
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="bg-slate-100 text-slate-900 font-sans antialiased min-h-screen pb-10 selection:bg-blue-200">
+
+  <!-- Sticky Top Header -->
+  <header class="sticky top-0 z-30 bg-white border-b border-slate-200 shadow-sm">
+    <div class="max-w-lg mx-auto px-4 py-3.5 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-sm shrink-0">
+          <!-- Clipboard Report SVG Icon -->
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-xl font-extrabold tracking-tight text-slate-900 leading-tight">Daily Mill Reports</h1>
+          <p class="text-xs font-medium text-slate-500">Tap a report, enter numbers &amp; send</p>
+        </div>
+      </div>
+      <span id="headerDateBadge" class="text-xs font-bold bg-slate-100 text-slate-700 px-2.5 py-1.5 rounded-lg border border-slate-200"></span>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="max-w-lg mx-auto px-3 sm:px-4 pt-4 space-y-4">
+
+    <!-- 2x2 Tab Grid (Always visible, no horizontal scrolling) -->
+    <nav aria-label="Report Tabs" class="grid grid-cols-2 gap-2.5">
+      <button type="button" data-tab="tank" onclick="switchTab('tank')"
+        class="tab-btn text-left p-3.5 rounded-2xl border-2 transition-all duration-150 focus:outline-none active:scale-[0.98]">
+        <div class="text-base font-extrabold leading-snug">1. 1000m³ Tank</div>
+        <div class="text-xs font-medium opacity-80 mt-0.5 truncate">New Pulp Mill to PM 1,2 &amp; 4</div>
+      </button>
+
+      <button type="button" data-tab="fiber" onclick="switchTab('fiber')"
+        class="tab-btn text-left p-3.5 rounded-2xl border-2 transition-all duration-150 focus:outline-none active:scale-[0.98]">
+        <div class="text-base font-extrabold leading-snug">2. Fiber Mizer</div>
+        <div class="text-xs font-medium opacity-80 mt-0.5 truncate">Fiber mizer rejected</div>
+      </button>
+
+      <button type="button" data-tab="drain" onclick="switchTab('drain')"
+        class="tab-btn text-left p-3.5 rounded-2xl border-2 transition-all duration-150 focus:outline-none active:scale-[0.98]">
+        <div class="text-base font-extrabold leading-snug">3. Drain &amp; Organic</div>
+        <div class="text-xs font-medium opacity-80 mt-0.5 truncate">PM 1&amp;2 and PM 4</div>
+      </button>
+
+      <button type="button" data-tab="thickner" onclick="switchTab('thickner')"
+        class="tab-btn text-left p-3.5 rounded-2xl border-2 transition-all duration-150 focus:outline-none active:scale-[0.98]">
+        <div class="text-base font-extrabold leading-snug">4. Thickner PPM</div>
+        <div class="text-xs font-medium opacity-80 mt-0.5 truncate">PM-01 &amp; PM-04 Thickner</div>
+      </button>
+    </nav>
+
+    <!-- Active Report Form Card -->
+    <section class="bg-white rounded-3xl shadow-sm border border-slate-200 p-4 sm:p-5 space-y-5">
+      <!-- Report Title & Clear Button -->
+      <div class="flex items-start justify-between gap-2 pb-3 border-b border-slate-100">
+        <div>
+          <h2 id="activeReportTitle" class="text-lg font-extrabold text-slate-900"></h2>
+          <p id="activeReportSubtitle" class="text-xs font-medium text-slate-500 mt-0.5"></p>
+        </div>
+        <button type="button" onclick="clearCurrentNumbers()"
+          class="shrink-0 px-3 py-2 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold hover:bg-rose-100 active:scale-95 transition">
+          Clear Numbers
+        </button>
+      </div>
+
+      <!-- Common Date, Shift & Time Section -->
+      <div class="space-y-4">
+        <!-- Date Input -->
+        <div>
+          <label for="inputDate" class="block text-sm font-bold text-slate-700 mb-1.5">
+            Date <span id="formattedDateLabel" class="text-blue-700 font-extrabold ml-1"></span>
+          </label>
+          <input id="inputDate" type="date"
+            class="w-full px-4 py-3.5 text-lg font-semibold bg-slate-50 border-2 border-slate-300 rounded-2xl focus:border-blue-600 focus:bg-white focus:outline-none transition" />
+        </div>
+
+        <!-- Shift Selector (Hidden on Fiber Mizer tab) -->
+        <div id="shiftContainer">
+          <label class="block text-sm font-bold text-slate-700 mb-1.5">Shift</label>
+          <div class="grid grid-cols-3 gap-2.5">
+            <button type="button" data-shift="A" onclick="setShift('A')"
+              class="shift-btn py-3.5 rounded-2xl text-lg font-extrabold border-2 transition active:scale-95">
+              A
+            </button>
+            <button type="button" data-shift="B" onclick="setShift('B')"
+              class="shift-btn py-3.5 rounded-2xl text-lg font-extrabold border-2 transition active:scale-95">
+              B
+            </button>
+            <button type="button" data-shift="C" onclick="setShift('C')"
+              class="shift-btn py-3.5 rounded-2xl text-lg font-extrabold border-2 transition active:scale-95">
+              C
+            </button>
+          </div>
+        </div>
+
+        <!-- Time Input + Quick Chips -->
+        <div>
+          <label for="inputTime" class="block text-sm font-bold text-slate-700 mb-1.5">Time</label>
+          <input id="inputTime" type="text" placeholder="e.g. 2.30 am"
+            class="w-full px-4 py-3.5 text-lg font-semibold bg-slate-50 border-2 border-slate-300 rounded-2xl focus:border-blue-600 focus:bg-white focus:outline-none transition" />
+          <!-- Quick-tap Time Preset Chips -->
+          <div class="flex flex-wrap gap-2 mt-2.5">
+            <button type="button" onclick="setTimePreset('2.30 am')"
+              class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-bold border border-slate-300 active:scale-95 transition">
+              2.30 am
+            </button>
+            <button type="button" onclick="setTimePreset('3.00 am')"
+              class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-bold border border-slate-300 active:scale-95 transition">
+              3.00 am
+            </button>
+            <button type="button" onclick="setTimePreset('10.30 pm')"
+              class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-bold border border-slate-300 active:scale-95 transition">
+              10.30 pm
+            </button>
+            <button type="button" onclick="setTimeNow()"
+              class="px-3.5 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-sm font-bold border border-blue-200 active:scale-95 transition">
+              Now
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Divider -->
+      <hr class="border-slate-200" />
+
+      <!-- Dynamic Measurement Fields Container -->
+      <div id="fieldsContainer" class="space-y-4">
+        <!-- Populated dynamically per active tab -->
+      </div>
+    </section>
+
+    <!-- Collapsible Live WhatsApp Preview -->
+    <section class="bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden">
+      <button type="button" onclick="togglePreview()"
+        class="w-full px-5 py-3.5 flex items-center justify-between bg-slate-50 hover:bg-slate-100 transition text-left">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-waGreen"></span>
+          <span class="text-sm font-extrabold text-slate-800">WhatsApp Preview</span>
+        </div>
+        <span id="previewToggleText" class="text-xs font-bold text-blue-600">Hide</span>
+      </button>
+
+      <div id="previewWrapper" class="p-4 bg-waBg border-t border-slate-200">
+        <div class="bg-waBubble text-slate-900 rounded-2xl rounded-tl-none p-4 shadow-sm border border-green-200 max-w-full">
+          <pre id="whatsappPreview" class="whitespace-pre-wrap break-words font-sans text-[15px] leading-relaxed text-slate-900"></pre>
+          <div class="text-right text-[11px] text-slate-500 mt-1 font-medium">Preview ✓✓</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Primary Action Buttons -->
+    <section class="space-y-3 pt-1">
+      <!-- Send to WhatsApp -->
+      <button type="button" onclick="sendToWhatsApp()"
+        class="w-full py-4 px-5 rounded-2xl bg-waGreen hover:bg-green-500 active:scale-[0.98] text-white font-extrabold text-lg shadow-md flex items-center justify-center gap-3 transition">
+        <!-- WhatsApp SVG Icon -->
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7 fill-current" viewBox="0 0 24 24">
+          <path d="M12.031 2C6.504 2 2.008 6.496 2.008 12.023c0 1.766.462 3.491 1.339 5.012L2 22l5.106-1.339a9.975 9.975 0 004.925 1.298h.004c5.526 0 10.023-4.497 10.023-10.023S17.558 2 12.031 2zm5.847 14.234c-.245.691-1.434 1.32-1.99 1.404-.51.076-1.174.108-1.897-.122-.437-.139-.998-.327-1.718-.638-3.025-1.306-5.002-4.357-5.154-4.559-.151-.202-1.23-1.637-1.23-3.123 0-1.486.779-2.217 1.055-2.519.277-.302.604-.378.805-.378.201 0 .403.002.579.011.186.009.435-.071.681.521.252.605.856 2.091.931 2.242.076.151.126.328.025.529-.101.202-.151.328-.302.504-.151.176-.318.394-.454.529-.151.151-.309.315-.133.618.176.302.783 1.292 1.681 2.093 1.155 1.03 2.129 1.349 2.431 1.5.302.151.479.126.655-.076.176-.202.756-.882.957-1.184.202-.302.403-.252.68-.151.277.101 1.763.831 2.065.982.302.151.504.227.579.353.076.126.076.731-.169 1.422z"/>
+        </svg>
+        <span>Send to WhatsApp</span>
+      </button>
+
+      <!-- Secondary Copy Text Button -->
+      <button type="button" onclick="copyReportText()"
+        class="w-full py-3.5 px-5 rounded-2xl bg-white hover:bg-slate-50 active:scale-[0.98] text-slate-800 font-bold text-base border-2 border-slate-300 shadow-sm flex items-center justify-center gap-2 transition">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-slate-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+        </svg>
+        <span>Copy Text</span>
+      </button>
+    </section>
+
+  </main>
+
+  <!-- Toast Notification -->
+  <div id="toast"
+    class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-2xl bg-slate-900 text-white text-sm font-bold shadow-lg opacity-0 pointer-events-none transition-opacity duration-200">
+    Copied!
+  </div>
+
+  <script>
+    // =========================================================================
+    // CONFIGURATION & DEFAULT STATE
+    // =========================================================================
+    const STORAGE_KEY = 'daily_mill_reports_v1';
+
+    /**
+     * Returns today's date as YYYY-MM-DD (for <input type="date">)
+     */
+    function getTodayISO() {
+      const now = new Date();
+      const yyyy = now.getFullYear();
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const dd = String(now.getDate()).padStart(2, '0');
+      return `${yyyy}-${mm}-${dd}`;
+    }
+
+    /**
+     * Converts YYYY-MM-DD to DD/MM/YYYY for WhatsApp report output
+     */
+    function formatISOToDDMMYYYY(isoDate) {
+      if (!isoDate || !isoDate.includes('-')) return '';
+      const [yyyy, mm, dd] = isoDate.split('-');
+      return `${dd}/${mm}/${yyyy}`;
+    }
+
+    /**
+     * Metadata & field definitions for each of the 4 reports
+     */
+    const REPORT_CONFIG = {
+      tank: {
+        title: 'New Pulp Mill (1000m³ Tank)',
+        subtitle: 'To PM 1,2 & 4',
+        hasShift: true,
+        defaultTime: '10.30 pm',
+        groups: [
+          {
+            heading: 'Consistency Readings',
+            fields: [
+              { key: 'labCy', label: 'Lab Cy%', placeholder: '3.33', suffix: '%' },
+              { key: 'dcsCy', label: 'DCS Cy%', placeholder: '3.3', suffix: '%' }
+            ]
+          }
+        ]
+      },
+      fiber: {
+        title: 'Fiber Mizer Rejected',
+        subtitle: 'Samples: Pm# 1, Pm# 2 & Pm# 4',
+        hasShift: false,
+        defaultTime: '2.30 am',
+        groups: [
+          {
+            heading: 'Sample : Pm# 1',
+            fields: [
+              { key: 'pm1_cy', label: 'cy %', placeholder: '0.444' },
+              { key: 'pm1_as', label: 'As%', placeholder: '68.5' }
+            ]
+          },
+          {
+            heading: 'Sample : Pm# 2',
+            fields: [
+              { key: 'pm2_cy', label: 'cy %', placeholder: '0.405' },
+              { key: 'pm2_as', label: 'As%', placeholder: '70.2' }
+            ]
+          },
+          {
+            heading: 'Sample : Pm# 4',
+            fields: [
+              { key: 'pm4_cy', label: 'cy %', placeholder: '0.355' },
+              { key: 'pm4_as', label: 'As%', placeholder: '55.5' }
+            ]
+          }
+        ]
+      },
+      drain: {
+        title: 'Drain & Organic',
+        subtitle: 'Samples: Pm# 1&2 and Pm# 4',
+        hasShift: true,
+        defaultTime: '2.30 am',
+        groups: [
+          {
+            heading: 'Sample : Pm# 1&2',
+            fields: [
+              { key: 'pm12_drain', label: 'Drain ppm', placeholder: '855' },
+              { key: 'pm12_org', label: 'Organic', placeholder: '55.6' }
+            ]
+          },
+          {
+            heading: 'Sample : Pm# 4',
+            fields: [
+              { key: 'pm4_drain', label: 'Drain ppm', placeholder: '480' },
+              { key: 'pm4_org', label: 'Organic', placeholder: '50.8' }
+            ]
+          }
+        ]
+      },
+      thickner: {
+        title: 'Thickner Pulp PPM',
+        subtitle: 'PM-01 & PM-04 Thickner',
+        hasShift: true,
+        defaultTime: '3.00 am',
+        groups: [
+          {
+            heading: 'Thickner Readings',
+            fields: [
+              { key: 'pm01_ppm', label: 'Pm-01 Thickner pulp ppm', placeholder: '2220' },
+              { key: 'pm04_ppm', label: 'Pm-04 Thickner pulp ppm', placeholder: '495' }
+            ]
+          }
+        ]
+      }
+    };
+
+    /**
+     * Creates a fresh default state object
+     */
+    function createDefaultState() {
+      const today = getTodayISO();
+      return {
+        activeTab: 'tank',
+        previewOpen: true,
+        reports: {
+          tank: {
+            date: today,
+            shift: 'C',
+            time: '10.30 pm',
+            values: { labCy: '', dcsCy: '' }
+          },
+          fiber: {
+            date: today,
+            shift: 'C',
+            time: '2.30 am',
+            values: { pm1_cy: '', pm1_as: '', pm2_cy: '', pm2_as: '', pm4_cy: '', pm4_as: '' }
+          },
+          drain: {
+            date: today,
+            shift: 'C',
+            time: '2.30 am',
+            values: { pm12_drain: '', pm12_org: '', pm4_drain: '', pm4_org: '' }
+          },
+          thickner: {
+            date: today,
+            shift: 'C',
+            time: '3.00 am',
+            values: { pm01_ppm: '', pm04_ppm: '' }
+          }
+        }
+      };
+    }
+
+    let appState = loadState();
+
+    // =========================================================================
+    // STORAGE HELPERS
+    // =========================================================================
+    function loadState() {
+      const fallback = createDefaultState();
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return fallback;
+        const parsed = JSON.parse(raw);
+        // Merge safely with defaults to prevent missing keys
+        const merged = {
+          activeTab: parsed.activeTab && REPORT_CONFIG[parsed.activeTab] ? parsed.activeTab : fallback.activeTab,
+          previewOpen: typeof parsed.previewOpen === 'boolean' ? parsed.previewOpen : true,
+          reports: {}
+        };
+        for (const key of Object.keys(REPORT_CONFIG)) {
+          const savedRep = parsed.reports && parsed.reports[key] ? parsed.reports[key] : {};
+          merged.reports[key] = {
+            date: savedRep.date || fallback.reports[key].date,
+            shift: savedRep.shift || fallback.reports[key].shift,
+            time: typeof savedRep.time === 'string' ? savedRep.time : fallback.reports[key].time,
+            values: {
+              ...fallback.reports[key].values,
+              ...(savedRep.values || {})
+            }
+          };
+        }
+        return merged;
+      } catch (err) {
+        return fallback;
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (err) {
+        // Ignore storage quota errors
+      }
+    }
+
+    // =========================================================================
+    // REPORT TEXT GENERATOR
+    // =========================================================================
+    function generateReportText(tabKey) {
+      const rep = appState.reports[tabKey];
+      const dateStr = formatISOToDDMMYYYY(rep.date);
+      const timeStr = (rep.time || '').trim();
+      const shiftStr = rep.shift || 'C';
+      const v = rep.values;
+
+      if (tabKey === 'tank') {
+        return [
+          'New Pulp Mill (1000m³ Tank) to PM 1,2 & 4',
+          '',
+          `Date - ${dateStr}`,
+          `Time - ${timeStr}`,
+          `Shift - ${shiftStr}`,
+          '',
+          `Lab Cy% ${v.labCy || ''}%`,
+          `DCS Cy% ${v.dcsCy || ''}%`
+        ].join('\n');
+      }
+
+      if (tabKey === 'fiber') {
+        return [
+          `${dateStr}`,
+          `Time ${timeStr}`,
+          'Fiber mizer rejected',
+          '',
+          '*Sample : Pm# 1*',
+          `- cy %: ${v.pm1_cy || ''}`,
+          `- As% : ${v.pm1_as || ''}`,
+          '',
+          '*Sample : Pm# 2*',
+          `- cy %: ${v.pm2_cy || ''}`,
+          `- As% : ${v.pm2_as || ''}`,
+          '',
+          '*Sample : Pm# 4*',
+          `- cy %: ${v.pm4_cy || ''}`,
+          `- As% : ${v.pm4_as || ''}`
+        ].join('\n');
+      }
+
+      if (tabKey === 'drain') {
+        return [
+          `*Date :* ${dateStr}`,
+          `*Shift :* ${shiftStr}`,
+          `*Time :* ${timeStr}`,
+          '',
+          '*Sample : Pm# 1&2*',
+          `- Drain ppm : ${v.pm12_drain || ''}`,
+          `- Organic : ${v.pm12_org || ''}`,
+          '',
+          '*Sample : Pm# 4*',
+          `- Drain ppm : ${v.pm4_drain || ''}`,
+          `- Organic : ${v.pm4_org || ''}`
+        ].join('\n');
+      }
+
+      if (tabKey === 'thickner') {
+        return [
+          `Date : ${dateStr}`,
+          `Shift : ${shiftStr}`,
+          `Time : ${timeStr}`,
+          '',
+          `Pm-01 Thickner pulp ppm : ${v.pm01_ppm || ''}`,
+          '',
+          `Pm-04 Thickner pulp ppm : ${v.pm04_ppm || ''}`
+        ].join('\n');
+      }
+
+      return '';
+    }
+
+    // =========================================================================
+    // UI RENDERING
+    // =========================================================================
+    function renderAll() {
+      const tabKey = appState.activeTab;
+      const config = REPORT_CONFIG[tabKey];
+      const rep = appState.reports[tabKey];
+
+      // Update header date badge
+      document.getElementById('headerDateBadge').textContent = formatISOToDDMMYYYY(getTodayISO());
+
+      // Update 2x2 Tab Buttons styling
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const isSelected = btn.getAttribute('data-tab') === tabKey;
+        if (isSelected) {
+          btn.className = 'tab-btn text-left p-3.5 rounded-2xl border-2 border-blue-600 bg-blue-600 text-white shadow-md transition-all duration-150 focus:outline-none active:scale-[0.98]';
+        } else {
+          btn.className = 'tab-btn text-left p-3.5 rounded-2xl border-2 border-slate-200 bg-white text-slate-800 hover:border-blue-300 shadow-sm transition-all duration-150 focus:outline-none active:scale-[0.98]';
+        }
+      });
+
+      // Update Card Title & Subtitle
+      document.getElementById('activeReportTitle').textContent = config.title;
+      document.getElementById('activeReportSubtitle').textContent = config.subtitle;
+
+      // Update Date Input & DD/MM/YYYY label
+      const dateInput = document.getElementById('inputDate');
+      dateInput.value = rep.date;
+      document.getElementById('formattedDateLabel').textContent = `(${formatISOToDDMMYYYY(rep.date)})`;
+
+      // Show/Hide Shift selector
+      const shiftContainer = document.getElementById('shiftContainer');
+      if (config.hasShift) {
+        shiftContainer.classList.remove('hidden');
+        document.querySelectorAll('.shift-btn').forEach(btn => {
+          const isSelected = btn.getAttribute('data-shift') === rep.shift;
+          if (isSelected) {
+            btn.className = 'shift-btn py-3.5 rounded-2xl text-lg font-extrabold border-2 border-blue-600 bg-blue-600 text-white shadow-sm transition active:scale-95';
+          } else {
+            btn.className = 'shift-btn py-3.5 rounded-2xl text-lg font-extrabold border-2 border-slate-300 bg-slate-50 text-slate-700 hover:bg-slate-100 transition active:scale-95';
+          }
+        });
+      } else {
+        shiftContainer.classList.add('hidden');
+      }
+
+      // Update Time Input
+      document.getElementById('inputTime').value = rep.time;
+
+      // Render Measurement Fields
+      const fieldsContainer = document.getElementById('fieldsContainer');
+      fieldsContainer.innerHTML = '';
+
+      config.groups.forEach(group => {
+        const groupBox = document.createElement('div');
+        groupBox.className = 'bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-3';
+
+        const heading = document.createElement('h3');
+        heading.className = 'text-sm font-extrabold text-blue-800 uppercase tracking-wide';
+        heading.textContent = group.heading;
+        groupBox.appendChild(heading);
+
+        // Use 2-column grid when there are 2 short fields, 1-column for long labels
+        const isLongLabel = group.fields.some(f => f.label.length > 14);
+        const grid = document.createElement('div');
+        grid.className = isLongLabel ? 'grid grid-cols-1 gap-3' : 'grid grid-cols-2 gap-3';
+
+        group.fields.forEach(field => {
+          const wrapper = document.createElement('div');
+
+          const label = document.createElement('label');
+          label.setAttribute('for', `field_${field.key}`);
+          label.className = 'block text-sm font-bold text-slate-700 mb-1.5';
+          label.textContent = field.label;
+
+          const inputWrap = document.createElement('div');
+          inputWrap.className = 'relative flex items-center';
+
+          const input = document.createElement('input');
+          input.id = `field_${field.key}`;
+          input.type = 'text';
+          input.setAttribute('inputmode', 'decimal');
+          input.setAttribute('autocomplete', 'off');
+          input.placeholder = field.placeholder;
+          input.value = rep.values[field.key] || '';
+          input.className = 'w-full px-4 py-3.5 text-xl font-bold text-slate-900 bg-white border-2 border-slate-300 rounded-xl focus:border-blue-600 focus:outline-none transition placeholder:text-slate-300' + (field.suffix ? ' pr-10' : '');
+
+          input.addEventListener('input', (e) => {
+            appState.reports[tabKey].values[field.key] = e.target.value;
+            saveState();
+            updatePreview();
+          });
+
+          inputWrap.appendChild(input);
+
+          if (field.suffix) {
+            const suffixSpan = document.createElement('span');
+            suffixSpan.className = 'absolute right-3.5 text-lg font-extrabold text-slate-400 pointer-events-none';
+            suffixSpan.textContent = field.suffix;
+            inputWrap.appendChild(suffixSpan);
+          }
+
+          wrapper.appendChild(label);
+          wrapper.appendChild(inputWrap);
+          grid.appendChild(wrapper);
+        });
+
+        groupBox.appendChild(grid);
+        fieldsContainer.appendChild(groupBox);
+      });
+
+      // Update Preview visibility & content
+      updatePreviewVisibility();
+      updatePreview();
+    }
+
+    function updatePreview() {
+      const text = generateReportText(appState.activeTab);
+      document.getElementById('whatsappPreview').textContent = text;
+    }
+
+    function updatePreviewVisibility() {
+      const wrapper = document.getElementById('previewWrapper');
+      const toggleText = document.getElementById('previewToggleText');
+      if (appState.previewOpen) {
+        wrapper.classList.remove('hidden');
+        toggleText.textContent = 'Hide';
+      } else {
+        wrapper.classList.add('hidden');
+        toggleText.textContent = 'Show';
+      }
+    }
+
+    // =========================================================================
+    // USER INTERACTIONS
+    // =========================================================================
+    function switchTab(tabKey) {
+      if (!REPORT_CONFIG[tabKey]) return;
+      appState.activeTab = tabKey;
+      saveState();
+      renderAll();
+    }
+
+    function setShift(shiftVal) {
+      appState.reports[appState.activeTab].shift = shiftVal;
+      saveState();
+      renderAll();
+    }
+
+    function setTimePreset(timeStr) {
+      appState.reports[appState.activeTab].time = timeStr;
+      document.getElementById('inputTime').value = timeStr;
+      saveState();
+      updatePreview();
+    }
+
+    function setTimeNow() {
+      const now = new Date();
+      let hours = now.getHours();
+      const minutes = String(now.getMinutes()).padStart(2, '0');
+      const ampm = hours >= 12 ? 'pm' : 'am';
+      hours = hours % 12;
+      hours = hours ? hours : 12;
+      const formatted = `${hours}.${minutes} ${ampm}`;
+      setTimePreset(formatted);
+    }
+
+    function clearCurrentNumbers() {
+      const tabKey = appState.activeTab;
+      const values = appState.reports[tabKey].values;
+      Object.keys(values).forEach(k => {
+        values[k] = '';
+      });
+      saveState();
+      renderAll();
+      showToast('Numbers cleared!');
+    }
+
+    function togglePreview() {
+      appState.previewOpen = !appState.previewOpen;
+      saveState();
+      updatePreviewVisibility();
+    }
+
+    function sendToWhatsApp() {
+      const text = generateReportText(appState.activeTab);
+      const url = `https://wa.me/?text=${encodeURIComponent(text)}`;
+      window.open(url, '_blank', 'noopener,noreferrer');
+    }
+
+    function copyReportText() {
+      const text = generateReportText(appState.activeTab);
+      try {
+        // Use textarea + execCommand('copy') for reliable mobile & iframe support
+        const textArea = document.createElement('textarea');
+        textArea.value = text;
+        textArea.style.position = 'fixed';
+        textArea.style.left = '-9999px';
+        textArea.style.top = '0';
+        document.body.appendChild(textArea);
+        textArea.focus();
+        textArea.select();
+        const successful = document.execCommand('copy');
+        document.body.removeChild(textArea);
+        if (successful) {
+          showToast('Copied!');
+        } else {
+          showToast('Could not copy text');
+        }
+      } catch (err) {
+        showToast('Could not copy text');
+      }
+    }
+
+    let toastTimer = null;
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.classList.remove('opacity-0');
+      toast.classList.add('opacity-100');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('opacity-100');
+        toast.classList.add('opacity-0');
+      }, 2000);
+    }
+
+    // =========================================================================
+    // EVENT LISTENERS & INITIALIZATION
+    // =========================================================================
+    document.getElementById('inputDate').addEventListener('change', (e) => {
+      const val = e.target.value || getTodayISO();
+      appState.reports[appState.activeTab].date = val;
+      document.getElementById('formattedDateLabel').textContent = `(${formatISOToDDMMYYYY(val)})`;
+      saveState();
+      updatePreview();
+    });
+
+    document.getElementById('inputTime').addEventListener('input', (e) => {
+      appState.reports[appState.activeTab].time = e.target.value;
+      saveState();
+      updatePreview();
+    });
+
+    // Initial render
+    renderAll();
+  </script>
+</body>
+</html>
